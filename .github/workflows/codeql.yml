@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 30
 
     permissions:
+      actions: read # CodeQL checks workflow runs when restoring the overlay database.
       contents: read
       security-events: write
 
