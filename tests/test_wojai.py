@@ -2,6 +2,7 @@ import argparse
 from contextlib import redirect_stderr, redirect_stdout
 from email.message import EmailMessage
 import gzip
+from importlib.resources import files
 from io import StringIO
 import json
 import mailbox
@@ -14,7 +15,7 @@ from unittest.mock import Mock, patch
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.messages import AIMessage, HumanMessage
 
-from wojai.agent import build_graph
+from wojai.agent import GUARDRAILS, PERSONALITY, build_graph
 from wojai.cli import DEFAULT_URL, main, make_model, record_observation, validate_url
 from wojai.config import load_config, validate_config
 from wojai.forensic import format_observation
@@ -23,6 +24,26 @@ from wojai.style import analyze_style, apply_soul_candidate, build_soul_candidat
 
 
 class WojAITests(unittest.TestCase):
+    def test_graph_uses_packaged_prompts_as_core_instructions(self):
+        prompts = files("wojai").joinpath("prompts")
+        self.assertEqual(PERSONALITY, prompts.joinpath("SOUL.md").read_text(encoding="utf-8"))
+        self.assertEqual(GUARDRAILS, prompts.joinpath("GUARDRAILS.md").read_text(encoding="utf-8"))
+        for instruction in (
+            "sysadmin assistant inspired by Wojciech",
+            "Be patient, respectful and clear.",
+            "impersonate a real person.",
+        ):
+            self.assertIn(instruction, " ".join(PERSONALITY.split()))
+        with tempfile.TemporaryDirectory() as directory:
+            model = Mock()
+            model.invoke.return_value = AIMessage(content="Hello")
+            with patch("pathlib.Path.home", return_value=Path(directory)):
+                graph = build_graph(model)
+            graph.invoke({"messages": [HumanMessage(content="Hi")]})
+            instruction = model.invoke.call_args.args[0][0].content
+            self.assertEqual(instruction.count(PERSONALITY), 1)
+            self.assertEqual(instruction.count(GUARDRAILS), 1)
+
     def test_graph_responds_and_preserves_history(self):
         graph = build_graph(FakeListChatModel(responses=["Hello", "Goodbye"]))
         first = graph.invoke({"messages": [HumanMessage(content="Hi")]})
@@ -43,7 +64,8 @@ class WojAITests(unittest.TestCase):
             instruction = model.invoke.call_args.args[0][0].content
             self.assertIn("Custom personality.", instruction)
             self.assertIn("Custom runtime rule.", instruction)
-            self.assertIn("Do not claim to be Wojciech", instruction)
+            self.assertIn(PERSONALITY, instruction)
+            self.assertIn(GUARDRAILS, instruction)
 
             with self.assertRaisesRegex(ValueError, "Could not read runtime SOUL.md"):
                 build_graph(model, soul_path=directory / "missing.md")
@@ -53,12 +75,15 @@ class WojAITests(unittest.TestCase):
             home = Path(directory)
             (home / ".wojai").mkdir()
             (home / ".wojai/SOUL.md").write_text("Local personality.", encoding="utf-8")
+            (home / ".wojai/GUARDRAILS.md").write_text("Local rule.", encoding="utf-8")
             model = Mock()
             model.invoke.return_value = AIMessage(content="Hello")
             with patch("pathlib.Path.home", return_value=home):
                 graph = build_graph(model)
             graph.invoke({"messages": [HumanMessage(content="Hi")]})
-            self.assertIn("Local personality.", model.invoke.call_args.args[0][0].content)
+            instruction = model.invoke.call_args.args[0][0].content
+            for prompt in ("Local personality.", "Local rule.", PERSONALITY, GUARDRAILS):
+                self.assertIn(prompt, instruction)
 
     def test_url_security(self):
         self.assertEqual(validate_url("http://127.0.0.1:11434/v1/"), "http://127.0.0.1:11434/v1")
