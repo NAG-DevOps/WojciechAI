@@ -1,0 +1,50 @@
+{
+  "providers": {
+    "huggingface": {
+      "base_url": "https://router.huggingface.co/v1",
+      "default_model": "Qwen/Qwen2.5-7B-Instruct",
+      "api_key_env": "HF_TOKEN"
+    },
+    "ollama": {
+      "base_url": "http://127.0.0.1:11434/v1",
+      "default_model": "qwen2.5:7b"
+    },
+    "speed-ssh-tunnel": {
+      "base_url": "http://127.0.0.1:11435/v1",
+      "default_model": "qwen2.5:7b",
+      "api_key_env": "WOJAI_API_KEY"
+    }
+  },
+  "mcp": {
+    "servers": [
+      {
+        "name": "example-local-tools",
+        "transport": "stdio",
+        "command": "uvx",
+        "args": ["example-mcp-server"],
+        "env": {},
+        "enabled": false
+      }
+    ]
+  },
+  "rag": {
+    "collections": [
+      {
+        "name": "public-docs",
+        "visibility": "public",
+        "enabled": false,
+        "source": "./docs"
+      },
+      {
+        "name": "private-local",
+        "visibility": "private",
+        "enabled": false,
+        "source": "/absolute/path/to/authorized/local/files"
+      }
+    ]
+  },
+  "frontier": {
+    "enabled": false,
+    "providers": []
+  }
+}

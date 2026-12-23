@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use WojAI, please cite this software."
+title: "WojciechAI"
+type: software
+authors:
+  - name: "NAG-DevOps"
+version: 0.1.0
+repository-code: "https://github.com/NAG-DevOps/WojciechAI"
+license: MIT
