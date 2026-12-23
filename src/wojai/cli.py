@@ -13,6 +13,7 @@ from langchain_openai import ChatOpenAI
 
 from wojai.agent import VERBOSITY, build_graph
 from wojai.config import get_provider, load_config
+from wojai.database import execute_query
 from wojai.forensic import format_observation
 from wojai.rag import load_local_collection, resolve_collections
 from wojai.style import analyze_style, apply_soul_candidate, write_soul_candidate
@@ -97,6 +98,11 @@ def main(argv=None):
     parser.add_argument("--list-rag", action="store_true", help="List configured RAG collections")
     parser.add_argument("--rag", action="append", default=[], metavar="NAME", help="Load a local RAG collection (repeatable)")
     parser.add_argument("--list-mcp", action="store_true", help="List configured MCP server hooks")
+    parser.add_argument("--list-databases", action="store_true", help="List configured database profiles")
+    parser.add_argument("--database", metavar="NAME", help="Select an enabled database profile")
+    parser.add_argument("--sql", help="SQL to execute directly, not through the model")
+    parser.add_argument("--sql-params", help="JSON array of parameters for SQL placeholders")
+    parser.add_argument("--approve-database-query", action="store_true", help="Approve this SQL request, including any updates")
     parser.add_argument("--forensic-lucid", action="store_true", help="Write content-free Forensic Lucid observation lines")
     parser.add_argument("--update-soul", action="store_true", help="Infer a reviewable SOUL candidate from local sources")
     parser.add_argument("--soul-source", action="append", default=[], metavar="PATH", help="Local mbox, eml, text, log, or directory source")
@@ -109,6 +115,14 @@ def main(argv=None):
     parser.add_argument("--no-log", action="store_true", help="Disable observation logging")
     args = parser.parse_args(argv)
     log_path = None if args.no_log else args.log
+    database_request = any((args.database is not None, args.sql is not None,
+                            args.sql_params is not None, args.approve_database_query))
+    if database_request:
+        if not args.database or not args.sql or not args.approve_database_query:
+            parser.error("Use --database, --sql, and --approve-database-query together.")
+        if any((args.list_databases, args.list_providers, args.list_rag, args.list_mcp,
+                args.update_soul, args.apply_soul, args.message is not None, args.rag)):
+            parser.error("Database requests cannot be combined with other actions.")
     if args.apply_soul and args.update_soul:
         parser.error("Generate and review a candidate before applying it in a separate command.")
     if args.soul_from and not args.update_soul:
@@ -135,6 +149,20 @@ def main(argv=None):
         return 0
     try:
         config = load_config(args.config)
+        if args.list_databases:
+            print("\n".join(
+                f"{name} ({settings['driver']}, {'enabled' if settings.get('enabled') else 'disabled'})"
+                for name, settings in sorted(config["databases"].items())
+            ) or "(none)")
+            return 0
+        if database_request:
+            try:
+                params = json.loads(args.sql_params) if args.sql_params is not None else []
+            except json.JSONDecodeError:
+                raise ValueError("--sql-params must be a JSON array.") from None
+            result = execute_query(config, args.database, args.sql, params, approved=True)
+            print(json.dumps(result, default=str, ensure_ascii=True))
+            return 0
         if args.list_providers:
             print("\n".join(sorted(config["providers"])))
             return 0

@@ -23,6 +23,7 @@ DEFAULT_CONFIG = {
     },
     "mcp": {"servers": []},
     "rag": {"collections": []},
+    "databases": {},
     "frontier": {"enabled": False, "providers": []},
 }
 
@@ -88,7 +89,7 @@ def load_config(path=None):
 
 
 def validate_config(config):
-    """Validate provider, MCP, RAG, and frontier configuration boundaries."""
+    """Validate provider and optional capability configuration boundaries."""
     if not isinstance(config, dict):
         raise ValueError("Configuration root must be a JSON object.")
 
@@ -154,6 +155,31 @@ def validate_config(config):
             raise ValueError("RAG visibility must be public or private.")
         if collection.get("enabled", False) and not collection.get("source"):
             raise ValueError(f"RAG collection {collection['name']!r} requires source.")
+
+    databases = config.get("databases", {})
+    if not isinstance(databases, dict):
+        raise ValueError("databases must be a JSON object.")
+    for name, database in databases.items():
+        if not isinstance(name, str) or not name or not isinstance(database, dict):
+            raise ValueError("Database profiles must be named JSON objects.")
+        if set(database) - {"driver", "host", "port", "database", "user", "password_env", "enabled", "tls"}:
+            raise ValueError(f"Database {name!r} has unknown settings.")
+        if database.get("driver") not in ("postgresql", "mysql"):
+            raise ValueError(f"Database {name!r} requires driver postgresql or mysql.")
+        for field in ("host", "database", "user", "password_env"):
+            value = database.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"Database {name!r} requires {field}.")
+        if not database["password_env"].isidentifier():
+            raise ValueError(f"Database {name!r} has an invalid password_env.")
+        port = database.get("port", 5432 if database["driver"] == "postgresql" else 3306)
+        if type(port) is not int or not 1 <= port <= 65535:
+            raise ValueError(f"Database {name!r} has an invalid port.")
+        for field in ("enabled", "tls"):
+            if field in database and not isinstance(database[field], bool):
+                raise ValueError(f"Database {name!r} {field} must be a boolean.")
+        if not database.get("tls", True) and database["host"] not in ("localhost", "127.0.0.1", "::1"):
+            raise ValueError("Database TLS can only be disabled on loopback.")
 
     frontier = config.get("frontier", {})
     if not isinstance(frontier, dict):
