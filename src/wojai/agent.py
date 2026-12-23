@@ -1,5 +1,8 @@
 """The conversational graph and its operating instructions."""
 
+from importlib.resources import files
+from pathlib import Path
+
 from langchain_core.messages import SystemMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
 
@@ -22,10 +25,29 @@ VERBOSITY = {
 }
 
 
-def build_graph(model, verbosity="info"):
+def _runtime_prompt(name, path=None):
+    """Load an explicit or user-local prompt, falling back to the packaged file."""
+    if path is not None:
+        source = Path(path).expanduser()
+    else:
+        user_file = Path.home() / ".wojai" / name
+        source = user_file if user_file.exists() else files("wojai").joinpath("prompts", name)
+    try:
+        return source.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"Could not read runtime {name}: {source}") from exc
+
+
+def build_graph(model, verbosity="info", *, soul_path=None, guardrails_path=None):
     """Build a graph using a LangChain chat model."""
+    soul = _runtime_prompt("SOUL.md", soul_path)
+    guardrails = _runtime_prompt("GUARDRAILS.md", guardrails_path)
     instruction = SystemMessage(
-        content=f"{PERSONALITY}\n{GUARDRAILS}\n{VERBOSITY[verbosity]}"
+        content=(
+            f"{PERSONALITY}\n{GUARDRAILS}\n"
+            f"Runtime personality:\n{soul}\n"
+            f"Additional runtime guardrails:\n{guardrails}\n{VERBOSITY[verbosity]}"
+        )
     )
 
     def respond(state: MessagesState):
