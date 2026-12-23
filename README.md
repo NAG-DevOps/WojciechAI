@@ -86,9 +86,10 @@ forensic audit trail. Protect log files and apply local retention policy.
 
 ## Security and scope
 
-This starter has OpenAI-compatible model backends and explicit local RAG
-loading, but it has no enabled tools, active MCP client process, network
-service, automatic ticket handling, authentication, or background triggers.
+This starter has OpenAI-compatible model backends, explicit local RAG
+loading, and opt-in direct database commands, but it has no enabled model
+tools, active MCP client process, network service, automatic ticket handling,
+application-level authentication, or background triggers.
 MCP and provider configuration are reviewed, allowlisted options rather than
 implicit remote access. Its instructions are not a security boundary and
 cannot guarantee resistance to prompt injection. Review generated commands
@@ -178,6 +179,38 @@ configured model endpoint, so authorize that transfer before using private
 files. Local RAG material is bounded and marked as untrusted reference data.
 MCP configuration can be listed but does not start servers or provide tools,
 even when marked enabled.
+
+### Database connections
+
+Install the optional drivers with `python -m pip install 'wojciechai[database]'`
+(or `python -m pip install -e '.[database]'` from a checkout). Configure one or
+more profiles under `databases`, as in the example file, and explicitly set
+`enabled` to `true` for each one to use. PostgreSQL and MySQL are supported.
+Set the environment variable named by `password_env` outside the config file.
+Use `--list-databases` to inspect profile names and enabled status.
+
+```sh
+wojai --config ~/.wojai/config.json --database example-postgres \
+  --sql 'SELECT name FROM inventory WHERE id = %s' --sql-params '[42]' \
+  --approve-database-query
+```
+
+The command runs the supplied SQL directly, not through the model, and prints
+up to 100 rows as JSON; results are not sent to a model or observation log.
+Use `%s` placeholders and a JSON array for values rather than interpolating
+data into SQL. Approval applies to the entire SQL request, including writes,
+stored procedures and side effects; review it before running. Database account
+permissions are the authorization boundary: use separate least-privilege
+accounts and read-only accounts where updates are not needed. WojAI does not
+authenticate its local user or filter SQL. Protect the config, environment,
+terminal output and shell history. Failed transactions are rolled back where
+the database permits it; MySQL DDL and other operations may commit implicitly.
+
+TLS with server certificate and hostname verification is required by default.
+MySQL uses the system trust store; PostgreSQL uses libpq's root certificate
+configuration (typically `~/.postgresql/root.crt` or `PGSSLROOTCERT`). For an
+explicitly trusted local connection only, set `"tls": false` on a loopback
+profile. Remote connections cannot disable TLS.
 
 ## Speed and Slurm examples
 

@@ -12,6 +12,12 @@ dependencies = [
     "langchain-openai>=1.8.11,<2",
 ]
 
+[project.optional-dependencies]
+database = [
+    "psycopg[binary]>=3.3.10,<4",
+    "PyMySQL>=1.2.4,<2",
+]
+
 [project.scripts]
 wojai = "wojai.cli:main"
 
