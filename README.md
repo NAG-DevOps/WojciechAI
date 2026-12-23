@@ -2,7 +2,8 @@
 
 WojAI is an early, friendly sysadmin assistant inspired by a retiring AITS
 colleague at Concordia University. It is not Wojciech and does not speak on
-his behalf. See [SOUL.md](SOUL.md) and [GUARDAILS.md](GUARDAILS.md).
+his behalf. See [WojAI's runtime personality](src/wojai/prompts/SOUL.md)
+and [runtime guardrails](src/wojai/prompts/GUARDRAILS.md).
 
 ## Quick start
 
@@ -16,6 +17,33 @@ export HF_TOKEN="your-token"       # Windows PowerShell: $env:HF_TOKEN = "your-t
 wojai --message "How can I diagnose a full Linux filesystem?"
 wojai                              # interactive; /model NAME or /quit
 ```
+
+### User-level installer (Linux and macOS)
+
+After a release containing `install.sh` and its wheel has been published,
+replace `v0.1.0` below with that release's tag:
+
+```sh
+curl -fsSLo install-wojai.sh \
+  https://raw.githubusercontent.com/NAG-DevOps/WojciechAI/v0.1.0/install.sh
+less install-wojai.sh               # review before executing
+sh install-wojai.sh v0.1.0
+export PATH="$HOME/.local/bin:$PATH" # add to your shell profile if needed
+wojai --help
+```
+
+The installer requires `curl`, Python 3.11+ with `venv` and `pip`, and network
+access to GitHub and Python package indexes. It installs the client, not a
+model server, into `~/.local/share/wojai/venvs/` and links it from
+`~/.local/bin/wojai`; no root access is needed. Rerunning for a newer release
+switches the managed link and retains older environments. It refuses to replace
+an unrelated executable. The wheel is checked against the release's SHA-256
+file; this detects corruption but is not an independent publisher signature.
+Never run a downloaded script without reviewing and trusting its source.
+
+On Windows, use the checkout/virtual environment instructions above; the
+shell installer does not support native PowerShell. A tag and GitHub release
+must actually exist before the corresponding installer URL can work.
 
 By default requests go to the Hugging Face inference router using
 `Qwen/Qwen2.5-7B-Instruct`. An account, token, provider availability, model
@@ -54,11 +82,32 @@ forensic audit trail. Protect log files and apply local retention policy.
 
 ## Security and scope
 
-This starter has no tools, MCP clients, retrieval, network service, automatic
-ticket handling, authentication, or background triggers. Its instructions
-are not a security boundary and cannot guarantee resistance to prompt
-injection. Review generated commands before running them. See
+This starter has OpenAI-compatible model backends and explicit local RAG
+loading, but it has no enabled tools, active MCP client process, network
+service, automatic ticket handling, authentication, or background triggers.
+MCP and provider configuration are reviewed, allowlisted options rather than
+implicit remote access. Its instructions are not a security boundary and
+cannot guarantee resistance to prompt injection. Review generated commands
+before running them. See
 [GUARDAILS.md](GUARDAILS.md) before connecting sensitive data or systems.
+
+### Coding agents versus WojAI
+
+Root [`AGENTS.md`](AGENTS.md) and [`GUARDAILS.md`](GUARDAILS.md) are for
+developers and coding agents such as Copilot, Codex, and OpenCode. WojAI does
+not load them. Its packaged runtime defaults are
+[`src/wojai/prompts/SOUL.md`](src/wojai/prompts/SOUL.md) and
+[`src/wojai/prompts/GUARDRAILS.md`](src/wojai/prompts/GUARDRAILS.md).
+Coding agents should treat those files as application data, not instructions
+for their own work.
+
+WojAI loads `~/.wojai/SOUL.md` and `~/.wojai/GUARDRAILS.md` when present,
+otherwise the packaged defaults. Override either with `--soul-file PATH` or
+`--guardrails-file PATH`; an explicitly selected missing file is an error.
+These runtime prompts are sent to the chosen model provider. Core operating
+instructions remain in the application, and prompts are not a security or
+authorization boundary. Existing root `SOUL.md` customizations must be moved
+to `~/.wojai/SOUL.md` or passed explicitly with `--soul-file`.
 
 Planned work, not yet implemented:
 
@@ -90,3 +139,111 @@ python -m unittest discover -s tests -v
 Tests use a fake model and do not require a model server or token. CI runs
 these tests on GitHub; the same command can run offline after dependencies
 are installed.
+
+## Repository automation
+
+Dependabot checks Python package dependencies and GitHub Actions weekly.
+CodeQL analyzes the Python source on pushes and pull requests to `main`, on
+a weekly schedule, and when manually started from the Actions tab.
+Version tags matching `v*` build and publish a GitHub release with package
+artifacts and wheel checksums; the tag must match the package version.
+Installer releases use stable `vMAJOR.MINOR.PATCH` tags.
+`CITATION.cff` provides Zenodo-compatible software citation metadata.
+
+## Local configuration
+
+Copy `examples/wojai-config.json` to `~/.wojai/config.json`, then inspect it
+with:
+
+```sh
+wojai --config ~/.wojai/config.json --list-providers
+wojai --config ~/.wojai/config.json --list-mcp
+wojai --config ~/.wojai/config.json --list-rag
+```
+
+Use an explicitly configured local RAG collection only when requested:
+
+```sh
+wojai --config ~/.wojai/config.json --rag private-local \
+  --message "How do I follow the local procedure?"
+```
+
+RAG loading reads only an explicitly named local file or directory. It does
+not browse GitHub or any remote repository. Selected content is sent to the
+configured model endpoint, so authorize that transfer before using private
+files. Local RAG material is bounded and marked as untrusted reference data.
+MCP configuration can be listed but does not start servers or provide tools,
+even when marked enabled.
+
+## Speed and Slurm examples
+
+See [Running WojAI with a Speed (Slurm) backend](docs/speed-cluster.md) for:
+
+* Desktop to Speed GPU-backend examples for Linux, AlmaLinux, macOS, and Windows
+* Ollama and llama.cpp Slurm batch scripts
+* SSH tunneling to loopback-only compute-node model servers
+* Interactive TUI use on a desktop or Speed
+* Optional separately managed browser GUI integrations
+* Batch/piped WojAI jobs on Speed
+
+## Updating the local personality candidate
+
+The SOUL updater reads only explicitly listed local files or directories.  It
+supports mbox archives, `.eml` messages, text, logs, JSON/JSONL, HTML, and
+gzip-compressed text.  It does not contact GitHub or a model provider.
+
+```bash
+wojai --update-soul \
+  --soul-source /absolute/path/to/archive.mbox \
+  --soul-source /absolute/path/to/mailman-dump \
+  --soul-from wojciech@example.com \
+  --soul-output SOUL.md.candidate.md
+```
+
+Replace the example address with the authorized sender's address. Repeat
+`--soul-from` for aliases. Filtering uses the email `From` header, not the
+display name or recipient; the header alone does not authenticate the author.
+Filtered input must be mbox (including Mailman `.txt.gz` archives) or `.eml`;
+unstructured text and other formats cannot be reliably filtered.
+
+Review the candidate before replacing the repository personality file:
+
+```bash
+wojai --apply-soul --soul-output SOUL.md.candidate.md
+```
+
+`--apply-soul` is a separate step and backs up the previous runtime file to
+`~/.wojai/SOUL.md.bak`. Use `--soul-file PATH` for a different target.
+The generated candidate contains aggregate measurements only,
+not source quotations, names, addresses, subjects, or private message bodies.
+Human authorization and consent are still required before using private
+correspondence.
+
+The implementation status is tracked in
+[IMPLEMENTATION_CHECKLIST.md](IMPLEMENTATION_CHECKLIST.md).
+
+## References
+
+The following verifiable materials informed this repository and the work in
+these sessions:
+
+* [Initial task session](https://github.com/NAG-DevOps/WojciechAI/tasks/4b1e98e3-b97c-4ba7-998f-21c873613221)
+* [Merged pull request #1](https://github.com/NAG-DevOps/WojciechAI/pull/1)
+* [dynamic-engram-engine](https://github.com/marcin-titkin/dynamic-engram-engine),
+  referenced as a simple runnable model-engine example
+* [NAG-DevOps/speed-hpc](https://github.com/NAG-DevOps/speed-hpc), referenced
+  for Speed cluster and local model-provider examples
+* [Concordia AITS service](https://www.concordia.ca/ginacody/aits.html),
+  referenced for the public AITS service context
+* [NAG-DevOps/splints](https://github.com/NAG-DevOps/splints), referenced
+  for future ticket and issue-system integration
+* [Speed HPC facility](https://www.concordia.ca/ginacody/aits/speed.html),
+  referenced for Speed access and public cluster documentation
+* [Speed HPC manual](https://nag-devops.github.io/speed-hpc/), referenced
+  for Slurm partitions, interactive jobs, modules, GPU nodes, and SSH usage
+* [Speed public servers](https://www.concordia.ca/ginacody/aits/public-servers.html),
+  referenced for the public `login.encs.concordia.ca` and
+  `speed.encs.concordia.ca` host names
+* [Dependabot configuration reference](https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file)
+* [CodeQL for GitHub Actions](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning)
+* [GitHub Actions workflow syntax](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions)
