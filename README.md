@@ -227,8 +227,6 @@ The implementation status is tracked in
 The following verifiable materials informed this repository and the work in
 these sessions:
 
-* [Initial task session](https://github.com/NAG-DevOps/WojciechAI/tasks/4b1e98e3-b97c-4ba7-998f-21c873613221)
-* [Merged pull request #1](https://github.com/NAG-DevOps/WojciechAI/pull/1)
 * [dynamic-engram-engine](https://github.com/marcin-titkin/dynamic-engram-engine),
   referenced as a simple runnable model-engine example
 * [NAG-DevOps/speed-hpc](https://github.com/NAG-DevOps/speed-hpc), referenced
