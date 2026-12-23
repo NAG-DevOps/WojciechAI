@@ -28,6 +28,12 @@ class WojAITests(unittest.TestCase):
         prompts = files("wojai").joinpath("prompts")
         self.assertEqual(PERSONALITY, prompts.joinpath("SOUL.md").read_text(encoding="utf-8"))
         self.assertEqual(GUARDRAILS, prompts.joinpath("GUARDRAILS.md").read_text(encoding="utf-8"))
+        for instruction in (
+            "sysadmin assistant inspired by Wojciech",
+            "Be patient, respectful and clear.",
+            "impersonate a real person.",
+        ):
+            self.assertIn(instruction, " ".join(PERSONALITY.split()))
         with tempfile.TemporaryDirectory() as directory:
             model = Mock()
             model.invoke.return_value = AIMessage(content="Hello")
