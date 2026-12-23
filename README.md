@@ -108,10 +108,10 @@ for their own work.
 WojAI loads `~/.wojai/SOUL.md` and `~/.wojai/GUARDRAILS.md` when present,
 otherwise the packaged defaults. Override either with `--soul-file PATH` or
 `--guardrails-file PATH`; an explicitly selected missing file is an error.
-These runtime prompts are sent to the chosen model provider. Core operating
-instructions remain in the application, and prompts are not a security or
-authorization boundary. Existing root `SOUL.md` customizations must be moved
-to `~/.wojai/SOUL.md` or passed explicitly with `--soul-file`.
+These runtime prompts are sent to the chosen model provider. The packaged
+prompts remain core instructions alongside custom prompts. Prompts are not a
+security or authorization boundary. Existing root `SOUL.md` customizations
+must be moved to `~/.wojai/SOUL.md` or passed explicitly with `--soul-file`.
 
 Planned work, not yet implemented:
 
