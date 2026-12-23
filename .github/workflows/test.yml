@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: almalinux:9
+          - image: ghcr.io/almalinux/9-base:9.9
             python: python3.12
           - image: almalinux:10
             python: python3
@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Python 3.12 on AlmaLinux 9
-        if: matrix.image == 'almalinux:9'
+        if: matrix.image == 'ghcr.io/almalinux/9-base:9.9'
         run: dnf install -y python3.12 python3.12-pip
       - name: Create virtual environment
         run: |
