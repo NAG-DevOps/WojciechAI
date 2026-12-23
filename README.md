@@ -57,7 +57,7 @@ An OpenAI-compatible local Ollama or llama.cpp server can be used instead:
 
 ```sh
 wojai --base-url http://127.0.0.1:11434/v1 --model qwen2.5:7b
-echo "Explain systemd timers" | wojai --base-url http://127.0.0.1:11434/v1 --model qwen2.5:7b
+systemctl list-timers | wojai --base-url http://127.0.0.1:11434/v1 --model qwen2.5:7b --message "Summarize these timers"
 ```
 
 Start the server and make the model available first. For a provider requiring
@@ -71,8 +71,12 @@ forwarded `/v1` URL. Follow your cluster's access and data policies.
 `--verbosity brief|info|debug` controls the requested response detail;
 `info` is the default. Interactive history is kept in memory until exit and
 continues after `/model`. This is a prompt preference, not a guarantee of
-model behavior. The CLI accepts piped input, so it can be used from editors
-and mail clients, but it does not automatically access or send mail.
+model behavior. For piped input, supply the request separately with
+`--message "..."` or `--prompt-file request.md`; stdin is untrusted reference
+data, not a prompt. The request and piped data are sent to the configured model
+provider, so do not send sensitive data without authorization. The CLI can be
+used from editors and mail clients, but does not automatically access or send
+mail. Prompt instructions cannot guarantee resistance to injection.
 
 The default `~/.wojai/observations.jsonl` contains timestamped response/error
 observations and model names, not prompts, responses, keys, or exception
