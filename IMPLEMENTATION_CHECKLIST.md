@@ -44,7 +44,9 @@ GitHub enablement, publication, and live cluster access require deployment.
 - [ ] MCP: validated configuration and review boundaries exist, but no MCP
       process client or tool invocation runtime exists
 - [ ] Harness and app integrations: a local JSON example exists, but dedicated
-      Hermes, LibreChat, OpenCode, Claude, Codex, and Ollama adapters are absent
+      Hermes, LibreChat, OpenCode, Claude, Codex, and Ollama adapters are absent.
+      Phase 1 OpenCode CLI-wrapper example exists (`examples/opencode/`: command/agent
+      that runs `wojai --message ...`, including `--rag` selection)
 - [ ] RAG: explicit local file/directory loading exists, but pgvector,
       embeddings, indexing, incremental updates, and collection management do
       not
@@ -72,10 +74,10 @@ GitHub enablement, publication, and live cluster access require deployment.
 - [ ] Public/private RAG publishing and independent collection updates
 - [ ] User-contributed RAG collections
 - [ ] Hugging Face fine-tuning and BERT/small-model training
-- [ ] OpenCode runtime integration
+- [ ] OpenCode runtime integration (Phase 1: command/agent CLI wrapper example in `examples/opencode/`; MCP server/plugin runtime not implemented)
 - [ ] Rust API wrapper
 - [x] Zenodo DOI created (concept DOI: 10.5281/zenodo.25573817)
-- [ ] Release-to-Zenodo automation
+- [x] Release-to-Zenodo automation (happens automatically on release publishing)
 - [ ] A real public RAG release pipeline
 - [ ] Full public NAG-DevOps and Concordia AITS knowledge indexing
 

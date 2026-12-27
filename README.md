@@ -225,6 +225,52 @@ See [Running WojAI with a Speed (Slurm) backend](docs/speed-cluster.md) for:
 * Optional separately managed browser GUI integrations
 * Batch/piped WojAI jobs on Speed
 
+## Using WojAI from OpenCode (Phase 1)
+
+See [`examples/opencode/`](examples/opencode/) for a Phase 1 CLI-wrapper
+integration (no MCP server/runtime yet). OpenCode runs the local `wojai` CLI;
+WojAI handles the request and, when selected, local RAG collections.
+
+**Direct (works now):**
+
+```sh
+wojai --message "How do I diagnose a full /var filesystem on AlmaLinux 9?"
+```
+
+**`/wojai` command:** copy `examples/opencode/commands/wojai.md` to
+`.opencode/commands/wojai.md` (project) or
+`~/.config/opencode/commands/wojai.md` (global), then run:
+
+```text
+/wojai How do I diagnose a full /var filesystem on AlmaLinux 9?
+```
+
+**`wojai` agent:** copy `examples/opencode/agents/wojai.md` to
+`.opencode/agents/wojai.md` (or the global agents directory), then ask the
+primary agent to use it, for example:
+
+```text
+Use the wojai subagent to answer: how do I diagnose a full /var filesystem on AlmaLinux 9?
+```
+
+`examples/opencode/opencode.jsonc` shows the equivalent agent config snippet.
+
+**RAG through WojAI:** to ground an answer on an explicitly configured local
+collection (WojAI owns the selection/retrieval in this phase):
+
+```sh
+wojai --config ~/.wojai/config.json --rag private-local \
+  --message "How do I follow the local procedure?"
+```
+
+Notes: pass the request with `--message` or `--prompt-file` (WojAI treats piped
+stdin as untrusted reference data, not a prompt). Only explicitly named local
+RAG collections are read, and selected content is sent to the configured model
+endpoint, so authorize that transfer and do not include secrets. This is a
+CLI-wrapper integration; the planned next step is a local stdio MCP server
+exposing `ask`/`list_rag`/`ask_rag` so OpenCode and other harnesses can
+interface with WojAI-managed RAGs as tools.
+
 ## Updating the local personality candidate
 
 The SOUL updater reads only explicitly listed local files or directories.  It
