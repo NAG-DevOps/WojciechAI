@@ -74,7 +74,8 @@ GitHub enablement, publication, and live cluster access require deployment.
 - [ ] Hugging Face fine-tuning and BERT/small-model training
 - [ ] OpenCode runtime integration
 - [ ] Rust API wrapper
-- [ ] Zenodo DOI creation and release-to-Zenodo automation
+- [x] Zenodo DOI created (concept DOI: 10.5281/zenodo.25573817)
+- [ ] Release-to-Zenodo automation
 - [ ] A real public RAG release pipeline
 - [ ] Full public NAG-DevOps and Concordia AITS knowledge indexing
 

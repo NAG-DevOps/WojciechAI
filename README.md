@@ -1,5 +1,7 @@
 # WojciechAI (WojAI)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25573817.svg)](https://doi.org/10.5281/zenodo.25573817)
+
 WojAI is an early, friendly sysadmin assistant inspired by a retiring AITS
 colleague at Concordia University. It is not Wojciech and does not speak on
 his behalf. See [WojAI's runtime personality](src/wojai/prompts/SOUL.md)
