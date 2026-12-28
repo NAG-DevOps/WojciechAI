@@ -29,7 +29,7 @@ jobs:
             python: python3
     container: ${{ matrix.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Python 3.12 on AlmaLinux 9
         if: matrix.image == 'ghcr.io/almalinux/9-base:9.9'
         run: dnf install -y python3.12 python3.12-pip
